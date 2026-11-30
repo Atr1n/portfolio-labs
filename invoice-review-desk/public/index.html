@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e9">
+  <title>Invoice Review Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="desk">
+    <header class="desk-header">
+      <div>
+        <h1>Invoice Review Desk</h1>
+        <p>Reconcile extracted amounts against the source invoice before approving.</p>
+      </div>
+      <span class="queue-count" id="queue-count"></span>
+    </header>
+
+    <div class="workspace">
+      <nav class="queue" aria-label="Invoice queue">
+        <h2>Invoice queue</h2>
+        <div id="queue"></div>
+      </nav>
+
+      <section class="work-card" aria-labelledby="invoice-title">
+        <header class="invoice-header">
+          <div>
+            <p id="invoice-number" class="invoice-number"></p>
+            <h2 id="invoice-title"></h2>
+          </div>
+          <button type="button" class="button button-secondary" id="extract">Extract fields</button>
+        </header>
+        <div class="review-layout">
+          <section class="source" aria-labelledby="source-title">
+            <h3 id="source-title">Source invoice</h3>
+            <pre id="source"></pre>
+          </section>
+          <section class="review" aria-labelledby="review-title">
+            <h3 id="review-title">Review fields <small>USD</small></h3>
+            <p class="notice" id="notice" role="status"></p>
+            <button type="button" class="button button-secondary" id="manual">Enter manually</button>
+            <form id="review-form" hidden>
+              <label>Vendor <input name="vendor" maxlength="100" required></label>
+              <label>Invoice number <input name="number" maxlength="100" required></label>
+              <div class="amounts">
+                <label>Subtotal <input name="subtotal" inputmode="decimal" placeholder="0.00" required></label>
+                <label>Tax <input name="tax" inputmode="decimal" placeholder="0.00" required></label>
+                <label>Total <input name="total" inputmode="decimal" placeholder="0.00" required></label>
+              </div>
+              <p class="validation" id="validation" aria-live="polite"></p>
+              <button type="submit" class="button button-primary" id="approve">Approve invoice</button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

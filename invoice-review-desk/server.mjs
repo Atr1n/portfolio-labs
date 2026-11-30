@@ -1,7 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { openApprovals } from './src/approvals.mjs';
 import { demoExtractor, extractInvoice } from './src/extractor.mjs';
-import { invoices } from './src/invoices.mjs';
+import { invoiceIssue, invoices } from './src/invoices.mjs';
 
 const assets = new Map([
   ['/', ['public/index.html', 'text/html']],
@@ -9,6 +11,7 @@ const assets = new Map([
   ['/app.mjs', ['public/app.mjs', 'text/javascript']],
   ['/src/invoices.mjs', ['src/invoices.mjs', 'text/javascript']],
 ]);
+const invoiceById = new Map(invoices.map(invoice => [invoice.id, invoice]));
 
 function sendJson(response, status, body) {
   response.writeHead(status, {
@@ -18,7 +21,7 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function readInvoiceId(request) {
+async function readJson(request) {
   const chunks = [];
   let size = 0;
 
@@ -32,34 +35,85 @@ async function readInvoiceId(request) {
   }
 
   try {
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    return typeof body?.invoiceId === 'string' ? body.invoiceId : null;
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
     return null;
   }
 }
 
-export function createApp({ extractor = demoExtractor, timeoutMs = 650 } = {}) {
-  return createServer(async (request, response) => {
+function requireMethod(request, response, method) {
+  if (request.method === method) return true;
+
+  response.setHeader('Allow', method);
+  sendJson(response, 405, { status: 'method_not_allowed' });
+  return false;
+}
+
+async function approveInvoice(request, response, invoiceId, approvals) {
+  if (!invoiceById.has(invoiceId)) {
+    sendJson(response, 404, { status: 'not_found' });
+    return;
+  }
+
+  const mediaType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
+    sendJson(response, 415, { status: 'unsupported_media_type' });
+    return;
+  }
+
+  const input = await readJson(request);
+  const issue = invoiceIssue(input);
+  if (issue) {
+    sendJson(response, 400, { status: 'invalid_input', message: issue });
+    return;
+  }
+
+  const { vendor, number, subtotal, tax, total } = input;
+  const draft = { vendor: vendor.trim(), number: number.trim(), subtotal, tax, total };
+  const { status, approval } = approvals.save(invoiceId, draft);
+  const httpStatus = { created: 201, replayed: 200, conflict: 409 };
+
+  sendJson(response, httpStatus[status], {
+    status: status === 'conflict' ? 'already_approved' : 'approved',
+    approval,
+  });
+}
+
+export function createApp({
+  extractor = demoExtractor,
+  timeoutMs = 650,
+  databasePath = ':memory:',
+} = {}) {
+  const approvals = openApprovals(databasePath);
+
+  const server = createServer(async (request, response) => {
     try {
       const path = request.url.split('?')[0];
 
       if (path === '/api/extract') {
-        if (request.method !== 'POST') {
-          response.setHeader('Allow', 'POST');
-          sendJson(response, 405, { status: 'method_not_allowed' });
-          return;
-        }
+        if (!requireMethod(request, response, 'POST')) return;
 
-        const invoiceId = await readInvoiceId(request);
-        const invoice = invoices.find(item => item.id === invoiceId);
+        const body = await readJson(request);
+        const invoice = invoiceById.get(body?.invoiceId);
         if (!invoice) {
           sendJson(response, 400, { status: 'invalid_input' });
           return;
         }
 
-        const result = await extractInvoice(invoice, extractor, timeoutMs);
-        sendJson(response, 200, result);
+        sendJson(response, 200, await extractInvoice(invoice, extractor, timeoutMs));
+        return;
+      }
+
+      if (path === '/api/approvals') {
+        if (!requireMethod(request, response, 'GET')) return;
+        sendJson(response, 200, { approvals: approvals.list() });
+        return;
+      }
+
+      const approvalRoute = /^\/api\/invoices\/([^/]+)\/approval$/.exec(path);
+      if (approvalRoute) {
+        if (!requireMethod(request, response, 'PUT')) return;
+        await approveInvoice(request, response, approvalRoute[1], approvals);
         return;
       }
 
@@ -73,15 +127,22 @@ export function createApp({ extractor = demoExtractor, timeoutMs = 650 } = {}) {
       const content = await readFile(new URL(file, import.meta.url));
       response.writeHead(200, { 'Content-Type': `${mimeType}; charset=utf-8` });
       response.end(content);
-    } catch {
+    } catch (error) {
+      console.error('Request failed', error);
       sendJson(response, 500, { status: 'server_error' });
     }
   });
+
+  server.once('close', () => approvals.close());
+  return server;
 }
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3000);
-  const server = createApp();
+  const dataDirectory = new URL('./data/', import.meta.url);
+  await mkdir(dataDirectory, { recursive: true });
+  const databasePath = fileURLToPath(new URL('approvals.sqlite', dataDirectory));
+  const server = createApp({ databasePath });
   server.listen(port, '127.0.0.1', () => {
     console.log(`Invoice Review Desk is running at http://127.0.0.1:${server.address().port}`);
   });

@@ -6,3 +6,4 @@ Small, runnable software projects built around realistic product workflows.
 | --- | --- | --- |
 | [Invoice Review Desk](invoice-review-desk/) | Review extracted invoice fields, correct discrepancies and save a balanced approval | Node.js, SQLite, browser JavaScript, HTML and CSS |
 | [LiveOps Review Desk](liveops-review-desk/) | Review screenshot-derived game events and publish them to a calendar | React, TypeScript, FastAPI, Python, PostgreSQL |
+| [Pickup Slot Desk](pickup-slot-desk/) | Reserve, move and release order pickups while enforcing shared window capacity | Python, SQLite, browser JavaScript, HTML and CSS |

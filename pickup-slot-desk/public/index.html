@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pickup Slot Desk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Harbor Market</div>
+      <span class="environment">Demo workspace</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1>Pickup schedule</h1>
+        <time id="schedule-date" hidden></time>
+      </div>
+      <button id="refresh" type="button" class="button secondary">Refresh schedule</button>
+    </div>
+
+    <p id="schedule-status" class="notice" role="status">Loading schedule…</p>
+
+    <form id="booking-form" class="desk">
+      <section class="panel schedule" aria-labelledby="schedule-title">
+        <div class="panel-heading">
+          <h2 id="schedule-title">Pickup windows</h2>
+          <p id="availability" class="availability" hidden></p>
+        </div>
+        <fieldset id="window-inputs" disabled>
+          <legend class="sr-only">Choose a pickup window</legend>
+          <ul id="slot-list" class="slot-list"></ul>
+        </fieldset>
+      </section>
+
+      <section class="panel booking" aria-labelledby="booking-title">
+        <h2 id="booking-title">Manage pickup</h2>
+        <label class="field-label" for="order">Order</label>
+        <select id="order" disabled></select>
+
+        <dl class="order-details">
+          <div><dt>Items in order</dt><dd id="items">—</dd></div>
+          <div><dt>Current booking</dt><dd id="current">—</dd></div>
+          <div><dt>Selected window</dt><dd id="selected">—</dd></div>
+        </dl>
+
+        <div class="actions">
+          <button id="save" type="submit" class="button primary" disabled>Reserve window</button>
+          <button id="release" type="button" class="button secondary" hidden>Release booking</button>
+          <button id="retry" type="button" class="button primary" hidden>Retry change</button>
+        </div>
+        <p id="action-status" class="notice" role="status" hidden></p>
+      </section>
+    </form>
+    <noscript><p class="notice error">Enable JavaScript to manage pickup windows.</p></noscript>
+  </main>
+</body>
+</html>

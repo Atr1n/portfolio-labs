@@ -1,0 +1,6 @@
+fastapi==0.141.1
+numpy==2.5.5
+onnxruntime==1.24.4
+opencv-python-headless==4.13.0.92
+pillow==13.0.0
+uvicorn==0.52.1

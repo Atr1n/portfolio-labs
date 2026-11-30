@@ -1,0 +1,48 @@
+x-app: &app
+  image: liveops-review-desk:local
+  environment:
+    DATABASE_URL: postgresql://liveops:liveops@db/liveops
+    DEMO_DATA: "${DEMO_DATA:-1}"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: liveops
+      POSTGRES_USER: liveops
+      POSTGRES_PASSWORD: liveops
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liveops -d liveops"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  setup:
+    <<: *app
+    build: .
+    command: ["python", "-m", "liveops.setup"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    pull_policy: never
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app
+    pull_policy: never
+    command: ["python", "-m", "liveops.worker"]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

@@ -1,0 +1,72 @@
+name: Deploy Orbit Replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        type: boolean
+        description: Apply the reviewed Terraform configuration
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbit-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    environment: orbit-aws
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: orbit-replay
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - uses: docker/setup-buildx-action@v3
+      - name: Publish ARM64 images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -eu
+          for target in agent worker lambda; do
+            tag="$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA-$target"
+            docker buildx build --platform linux/arm64 --provenance=false --sbom=false \
+              --target "$target" --tag "$tag" --push .
+            printf 'TF_VAR_%s_image=%s\n' "$target" "$tag" >> "$GITHUB_ENV"
+          done
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.3'
+          terraform_wrapper: false
+      - name: Plan infrastructure
+        env:
+          TFVARS_JSON: ${{ secrets.ORBIT_TFVARS_JSON }}
+        run: |
+          set -eu
+          vars_file="$(mktemp)"
+          trap 'rm -f "$vars_file"' EXIT
+          printf '%s' "$TFVARS_JSON" > "$vars_file"
+          mv "$vars_file" "$vars_file.tfvars.json"
+          trap 'rm -f "$vars_file.tfvars.json"' EXIT
+          terraform -chdir=infra init -input=false \
+            -backend-config="bucket=$STATE_BUCKET" -backend-config="key=orbit-replay/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=infra plan -input=false -var-file="$vars_file.tfvars.json" -out=orbit.tfplan
+      - if: inputs.apply
+        run: terraform -chdir=infra apply -input=false orbit.tfplan

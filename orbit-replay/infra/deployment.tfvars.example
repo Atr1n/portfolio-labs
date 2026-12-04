@@ -1,0 +1,13 @@
+region                  = "us-east-1"
+vpc_id                  = "vpc-fill-in"
+public_subnet_ids       = ["subnet-fill-in"]
+bedrock_model_id        = "fill-in"
+bedrock_model_arns      = ["fill-in"]
+entra_tenant_id         = "fill-in"
+entra_api_client_id     = "fill-in"
+entra_catalog_client_id = "fill-in"
+entra_secret_arn        = "fill-in"
+dataset_grants = {
+  "fill-in-viewer-object-id"   = ["lake-surface"]
+  "fill-in-operator-object-id" = ["lake-surface"]
+}

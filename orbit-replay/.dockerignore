@@ -1,0 +1,5 @@
+.venv
+.orbit
+infra/.terraform
+**/__pycache__
+tests

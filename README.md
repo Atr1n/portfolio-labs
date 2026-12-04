@@ -1,6 +1,6 @@
 # Portfolio Labs
 
-Small, runnable software projects built around realistic product workflows.
+software projects.
 
 | Project | Workflow | Stack |
 | --- | --- | --- |

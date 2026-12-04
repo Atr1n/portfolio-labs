@@ -4,7 +4,7 @@ resource "aws_apigatewayv2_api" "gateway" {
 }
 
 resource "aws_bedrockagentcore_agent_runtime" "agent" {
-  agent_runtime_name = replace("${var.name}_agent", "-", "_")
+  agent_runtime_name = local.agent_name
   role_arn           = aws_iam_role.service["agent"].arn
 
   agent_runtime_artifact {

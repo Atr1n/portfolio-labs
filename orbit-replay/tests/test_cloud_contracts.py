@@ -84,3 +84,28 @@ def test_duplicate_step_functions_execution_resolves_the_existing_execution():
         assert workflow.dispatch(plan, approved).status == "running"
         assert recorded == [plan.id]
         stub.assert_no_pending_responses()
+
+
+def test_scheduled_snowflake_rotation_finalizes_idempotently():
+    from orbit_replay.cloud.rotation import Rotation
+
+    stages = {"active": ["AWSCURRENT"], "pending": ["AWSPENDING"]}
+    operations = []
+    client = SimpleNamespace(
+        describe_secret=lambda **_: {"VersionIdsToStages": stages, "RotationEnabled": True},
+        update_secret_version_stage=lambda **params: operations.append(params),
+    )
+    rotation = Rotation(client, "reader", "admin")
+    event = {"SecretId": "reader", "ClientRequestToken": "pending", "Step": "finish_secret"}
+    rotation.run(event)
+    assert operations == [
+        {
+            "SecretId": "reader",
+            "VersionStage": "AWSCURRENT",
+            "MoveToVersionId": "pending",
+            "RemoveFromVersionId": "active",
+        }
+    ]
+    stages["pending"] = ["AWSCURRENT"]
+    rotation.run(event)
+    assert len(operations) == 1

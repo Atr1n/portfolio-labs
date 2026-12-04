@@ -49,6 +49,7 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -lockfile=readonly
       - run: terraform validate -no-color
+      - run: terraform test -no-color
   images:
     runs-on: ubuntu-24.04-arm
     strategy:

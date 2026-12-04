@@ -6,7 +6,9 @@ locals {
     worker    = "ecs-tasks.amazonaws.com"
     workflow  = "states.amazonaws.com"
   }
-  aws_arn = "arn:${local.partition}"
+  aws_arn    = "arn:${local.partition}"
+  agent_name = replace("${var.name}_agent", "-", "_")
+  agentcore  = "${local.aws_arn}:bedrock-agentcore:${var.region}:${local.account}"
 }
 
 resource "aws_iam_role" "service" {
@@ -16,7 +18,10 @@ resource "aws_iam_role" "service" {
     Version = "2012-10-17"
     Statement = [merge(
       { Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = each.value } },
-      each.key == "api" ? {} : { Condition = { StringEquals = { "aws:SourceAccount" = local.account } } },
+      each.key == "api" ? {} : { Condition = merge(
+        { StringEquals = { "aws:SourceAccount" = local.account } },
+        each.key == "agent" ? { ArnLike = { "aws:SourceArn" = "${local.agentcore}:*" } } : {},
+      ) },
     )]
   })
 }
@@ -30,10 +35,29 @@ resource "aws_iam_role_policy" "agent" {
       { Effect = "Allow", Action = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], Resource = local.repository_arns },
       { Effect = "Allow", Action = ["bedrock:InvokeModel"], Resource = var.bedrock_model_arns },
       {
-        Effect   = "Allow", Action = ["logs:CreateLogGroup", "logs:DescribeLogStreams", "logs:CreateLogStream", "logs:PutLogEvents"],
-        Resource = "${local.aws_arn}:logs:${var.region}:${local.account}:log-group:/aws/bedrock-agentcore/runtimes/*"
+        Effect   = "Allow", Action = ["logs:CreateLogGroup", "logs:DescribeLogStreams", "logs:PutResourcePolicy"],
+        Resource = "${local.aws_arn}:logs:${var.region}:${local.account}:log-group:/aws/bedrock-agentcore/runtimes/${local.agent_name}-*"
       },
-      { Effect = "Allow", Action = ["logs:DescribeLogGroups", "xray:PutTraceSegments", "xray:PutTelemetryRecords"], Resource = "*" },
+      {
+        Effect   = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"],
+        Resource = "${local.aws_arn}:logs:${var.region}:${local.account}:log-group:/aws/bedrock-agentcore/runtimes/${local.agent_name}-*:log-stream:*"
+      },
+      {
+        Effect   = "Allow", Action = ["logs:DescribeLogGroups"],
+        Resource = "${local.aws_arn}:logs:${var.region}:${local.account}:log-group:*"
+      },
+      {
+        Effect   = "Allow",
+        Action   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"],
+        Resource = "*"
+      },
+      {
+        Effect = "Allow", Action = ["bedrock-agentcore:GetWorkloadAccessToken"],
+        Resource = [
+          "${local.agentcore}:workload-identity-directory/default",
+          "${local.agentcore}:workload-identity-directory/default/workload-identity/${local.agent_name}-*",
+        ]
+      },
       {
         Effect    = "Allow", Action = ["cloudwatch:PutMetricData"], Resource = "*",
         Condition = { StringEquals = { "cloudwatch:namespace" = "bedrock-agentcore" } }

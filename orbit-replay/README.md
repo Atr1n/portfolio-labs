@@ -31,4 +31,5 @@ uv run pytest -q
 terraform -chdir=infra fmt -check -recursive
 terraform -chdir=infra init -backend=false
 terraform -chdir=infra validate
+terraform -chdir=infra test
 ```

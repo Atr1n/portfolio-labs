@@ -1,0 +1,12 @@
+.activity { background: white; border-radius: 11px; border: 1px solid var(--line); }
+.activity__heading { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.activity__heading svg { color: var(--green); }
+.activity__heading h2 { font-size: 1.12rem; }
+.activity__list { margin: 0; padding: 0 18px; list-style: none; }
+.activity__event { display: flex; align-items: center; gap: 11px; padding: 13px 0; }
+.activity__event + .activity__event { border-top: 1px solid var(--line); }
+.activity__icon { width: 35px; height: 35px; background: #e5f3e9; color: #286347; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.activity__icon--scan { background: #e7effa; color: #385e87; }
+.activity__event strong { font-size: .91rem; }
+.activity__event p, .activity__event time { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.activity__event time { margin-left: auto; text-align: right; }

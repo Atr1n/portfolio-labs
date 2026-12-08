@@ -1,0 +1,7 @@
+.sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.sources__card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 16px; }
+.sources__icon { width: 44px; height: 44px; background: #e7f3e8; color: #347051; border-radius: 9px; display: grid; place-items: center; }
+.sources__card h2 { font-weight: 790; letter-spacing: -.04em; font-size: 1.16rem; }
+.sources__card p { color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
+.sources__total { margin-top: auto; display: flex; align-items: center; gap: 8px; color: #2e6548; font-size: .87rem; font-weight: 650; }
+@media (max-width: 670px) { .sources { grid-template-columns: 1fr; } }

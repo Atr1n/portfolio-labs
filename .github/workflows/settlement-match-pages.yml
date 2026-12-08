@@ -1,0 +1,44 @@
+name: Deploy Settlement Match demo
+
+on:
+  push:
+    branches: [main]
+    paths: ['settlement-match/**', '.github/workflows/settlement-match-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: portfolio-labs-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: settlement-match/package-lock.json
+      - uses: actions/configure-pages@v5
+      - run: npm ci && npm test && npm run build
+        working-directory: settlement-match
+      - run: |
+          mkdir -p pages/settlement-match
+          cp -R settlement-match/dist/. pages/settlement-match/
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Portfolio Labs demos</title><main><h1>Portfolio Labs demos</h1><a href="./settlement-match/">Open Settlement Match</a></main></html>' > pages/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

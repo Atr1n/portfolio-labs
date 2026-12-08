@@ -1,0 +1,29 @@
+name: Settlement Match
+
+on:
+  push:
+    paths: ['settlement-match/**', '.github/workflows/settlement-match.yml']
+  pull_request:
+    paths: ['settlement-match/**', '.github/workflows/settlement-match.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: settlement-match
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: settlement-match/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run train && git diff --exit-code domain/weights.json
+      - run: npm run build
